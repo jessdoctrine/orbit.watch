@@ -3,7 +3,7 @@
   "name": "edgecase-exodus-collector",
   "main": "collector.js",
   "compatibility_date": "2026-11-06",
-  "triggers": {"crons": ["*/15 * * * *"]},
+  "triggers": {"crons": ["10 */2 * * *"]},
   "d1_databases": [
     {
       "binding": "DB",

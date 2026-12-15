@@ -1,6 +1,7 @@
+import {showDepartures} from './departures.js';
 // Optional regional ADS-B layer. No synthetic aircraft or incident predictions.
 import {classifyAircraft,categoryLabel} from './aircraft-types.js';
-import {summarizeAircraft,appendSample,evaluatePattern,loadSamples,saveSamples,SAMPLE_INTERVAL_MS} from './patterns.js';
+import {summarizeAircraft,appendSample,evaluatePattern,loadSamples,saveSamples} from './patterns.js';
 const regions={
  nyc:{name:'New York',lat:40.71,lon:-74.01},
  la:{name:'Los Angeles',lat:34.05,lon:-118.24},
@@ -196,7 +197,7 @@ export function createExodus({THREE,scene,camera,earth,controls}){
  async function update(){
   if(!active)return;
   controller?.abort();controller=new AbortController();const current=++refreshToken;
-  const regionId=$('#exodus-region').value,region=regions[regionId];clear();focus(region);
+  const regionId=$('#exodus-region').value,region=regions[regionId];clear();focus(region);showDepartures(regionId);
   loadCloudHistory(regionId);
   $('#pattern-status').textContent='LOADING';$('#pattern-status').dataset.status='building';
   $('#pattern-current').textContent='—';$('#pattern-baseline').textContent='Checking live observations…';
@@ -231,6 +232,6 @@ export function createExodus({THREE,scene,camera,earth,controls}){
   update();
   // Only collect while the browser tab and Exodus mode are active.
   clearInterval(refreshInterval);
-  refreshInterval=setInterval(()=>{if(active&&document.visibilityState==='visible')update();},SAMPLE_INTERVAL_MS);
+  refreshInterval=setInterval(()=>{if(active&&document.visibilityState==='visible')update();},7200000);
  }};
 }

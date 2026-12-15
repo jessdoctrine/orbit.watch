@@ -1,3 +1,4 @@
+import {collect,latest} from './departures.js';
 // Exodus Watch: scheduled, aggregated public aircraft observations.
 // This stores only counts; never stores aircraft hex codes, registrations, or trajectories.
 import {summarizeAircraft,REGION_TIMEZONES,SAMPLE_INTERVAL_MS} from '../src/patterns.js';
@@ -41,12 +42,17 @@ export async function recordObservations(db,fetchImpl=fetch,when=Date.now()){
 }
 export default {
  async scheduled(event,env,ctx){
-  const results=await recordObservations(env.DB,fetch,event.scheduledTime);
+  const [results]=await Promise.all([recordObservations(env.DB,fetch,event.scheduledTime),collect(env,event.scheduledTime)]);
   if(results.every(x=>!x.ok))throw new Error('No regions collected; inspect Worker logs');
  },
  async fetch(request,env){
   const url=new URL(request.url);
   if(request.method!=='GET')return json({error:'Method not allowed'},405);
+  if(url.pathname==='/departures'){
+   const area=url.searchParams.get('region');
+   if(!validate(area))return json({error:'Invalid region'},400);
+   return json(await latest(env,area));
+  }
   if(url.pathname==='/health')return json({status:env.DB?'configured':'database-not-configured'});
   if(url.pathname!=='/history')return json({error:'Not found'},404);
   const region=url.searchParams.get('region')||'';
@@ -57,7 +63,7 @@ export default {
    const result=await env.DB.prepare(
     'SELECT region,sample_time,total,business,agricultural FROM observations WHERE region=? AND sample_time>=? ORDER BY sample_time ASC LIMIT 5000'
    ).bind(region,min).all();
-   return json({region,source:'cloudflare-d1',sampleIntervalMinutes:15,
+   return json({region,source:'cloudflare-d1',sampleIntervalMinutes:120,
     samples:(result.results||[]).map(r=>({region:r.region,at:r.sample_time,total:r.total,
      business:r.business,agricultural:r.agricultural})),generatedAt:Date.now()});
   }catch(error){
