@@ -8,7 +8,7 @@
     {
       "binding": "DB",
       "database_name": "edgecase-exodus-patterns",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "dc035b16-ec09-45ba-8357-5e7999b7528c",
       "migrations_dir": "migrations"
     }
   ],
