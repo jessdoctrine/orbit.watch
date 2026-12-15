@@ -24,6 +24,12 @@ export async function recordObservations(db,fetchImpl=fetch,when=Date.now()){
    const r=await fetchImpl('https://api.adsb.lol/v2/point/'+lat+'/'+lon+'/150',{
     headers:{Accept:'application/json'}
    });
+   if(r.status===429){
+    console.warn('ADS-B HTTP 429; stopping regional requests for this run',region,
+     'Retry-After',r.headers?.get('Retry-After')||'unspecified');
+    outcomes.push({region,ok:false,rateLimited:true});
+    break;
+   }
    if(!r.ok)throw new Error('HTTP '+r.status);
    const data=await r.json();
    if(!Array.isArray(data.ac))throw new Error('Unexpected aircraft payload');
