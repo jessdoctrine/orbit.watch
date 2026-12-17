@@ -3,6 +3,7 @@ let revision=0;
 export async function showDepartures(region){
  const id=++revision;
  const box=document.querySelector('#departure-status');
+ box.setAttribute('role','status');
  box.textContent='Checking departures…';
  try{
   const response=await fetch('/api/departures/'+region);
@@ -19,5 +20,12 @@ export async function showDepartures(region){
     'Usual average '+d.average.toFixed(1)+' over '+d.weeks+' matching weeks';
   detail.textContent=d.count+' business jet departures · '+baseline+' · '+date(d.end-7200000)+' – '+date(d.end);
   box.append(detail);
+  if(d.level==='High'||d.level==='Exceptional'){
+   const warning=document.createElement('p');
+   warning.textContent=d.level==='Exceptional'?'Unusual activity alert · cause unknown':'High activity alert · cause unknown';
+   warning.style.color=d.level==='Exceptional'?'#ef4444':'#f97316';
+   warning.style.fontWeight='600';
+   box.append(warning);
+  }
  }catch{if(id===revision)box.textContent='⚪ Departure feed unavailable';}
 }
