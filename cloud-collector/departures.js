@@ -53,17 +53,20 @@ export function score(region,rows,end){
 }
 
 export async function collect(env,time){
- if(!env.AEROAPI_KEY)return;
+ if(!env.AEROAPI_KEY)return [];
  const end=Math.floor(time/interval)*interval;
  const db=env.DB;
  await db.prepare('CREATE TABLE IF NOT EXISTS departures(airport TEXT, end_ms INTEGER, jets INTEGER NOT NULL, PRIMARY KEY(airport,end_ms))').run();
- for(const airport of Object.values(airports)){
+ const collected=[];
+ for(const [region,airport] of Object.entries(airports)){
   try{
    const count=await countFlights(airport,end,env.AEROAPI_KEY);
    await db.prepare('INSERT OR REPLACE INTO departures VALUES (?,?,?)').bind(airport,end,count).run();
+   collected.push(region);
   }catch{console.warn('Departure window unavailable',airport,end);}
  }
  await db.prepare('DELETE FROM departures WHERE end_ms < ?').bind(end-90*86400000).run();
+ return collected;
 }
 
 export async function latest(env,region,now=Date.now()){
