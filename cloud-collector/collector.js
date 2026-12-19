@@ -1,4 +1,5 @@
 import {collect,latest} from './departures.js';
+import {notifyDepartureAlerts} from './alerts.js';
 // Exodus Watch: scheduled, aggregated public aircraft observations.
 // This stores only counts; never stores aircraft hex codes, registrations, or trajectories.
 import {summarizeAircraft,REGION_TIMEZONES,SAMPLE_INTERVAL_MS} from '../src/patterns.js';
@@ -48,7 +49,8 @@ export async function recordObservations(db,fetchImpl=fetch,when=Date.now()){
 }
 export default {
  async scheduled(event,env,ctx){
-  const [results]=await Promise.all([recordObservations(env.DB,fetch,event.scheduledTime),collect(env,event.scheduledTime)]);
+  const [results,collected]=await Promise.all([recordObservations(env.DB,fetch,event.scheduledTime),collect(env,event.scheduledTime)]);
+  await notifyDepartureAlerts(env,event.scheduledTime,collected);
   if(results.every(x=>!x.ok))throw new Error('No regions collected; inspect Worker logs');
  },
  async fetch(request,env){
